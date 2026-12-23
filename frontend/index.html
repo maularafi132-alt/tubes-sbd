@@ -207,7 +207,7 @@
             <input id="sandi" type="password" placeholder="Masukkan kata sandi" />
           </div>
           <div class="field" style="width: 100%;">
-            <div class="card-sub">Akun baru otomatis menggunakan role Pelanggan.</div>
+            <div class="card-sub">Akun baru otomatis menggunakan role Seller.</div>
           </div>
           <div style="display:flex;gap:8px;width:100%;">
             <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="login()">Login</button>
@@ -417,7 +417,7 @@
         });
         const data = await res.json();
         if (res.ok) {
-          showAlert("loginAlert", `Akun ${data.email} (pelanggan) berhasil didaftarkan! Silakan klik Login.`, true);
+          showAlert("loginAlert", `Akun ${data.email} (seller) berhasil didaftarkan! Silakan klik Login.`, true);
         } else {
           showAlert("loginAlert", data.error || "Gagal mendaftar.", false);
         }

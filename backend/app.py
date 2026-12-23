@@ -72,16 +72,17 @@ def login():
     if not user or not bcrypt.checkpw(sandi.encode(), user["password_hash"].encode()):
         return jsonify({"error": "Email atau sandi salah"}), 401
 
+    role = {"pelanggan": "seller", "staf": "staff"}.get(user["role"], user["role"])
     token = jwt.encode(
         {
             "id": user["id_user"],
-            "role": user["role"],
+            "role": role,
             "exp": datetime.now(timezone.utc) + timedelta(hours=2),
         },
         JWT_SECRET,
         algorithm="HS256",
     )
-    return jsonify({"role": user["role"], "token": token}), 200
+    return jsonify({"role": role, "token": token}), 200
 
 # 1B. REGISTER AKUN BARU (POST /api/register)
 @app.route("/api/register", methods=["POST"])
@@ -89,7 +90,7 @@ def register():
     data = request.get_json() or {}
     email = data.get("email", "").strip()
     sandi = data.get("sandi", "")
-    role = "pelanggan"
+    role = "seller"
 
     if not email or not sandi:
         return jsonify({"error": "Email dan kata sandi wajib diisi"}), 400
