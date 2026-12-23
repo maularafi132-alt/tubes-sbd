@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from functools import wraps
 import bcrypt
 import jwt
 import mysql.connector
@@ -27,6 +28,32 @@ db_pool = pooling.MySQLConnectionPool(
 
 def get_conn():
     return db_pool.get_connection()
+
+
+def require_role(*allowed_roles):
+    def decorator(f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            auth_header = request.headers.get("Authorization", "")
+            if not auth_header.startswith("Bearer "):
+                return jsonify({"error": "Silakan login terlebih dahulu (token tidak ada)"}), 401
+
+            token = auth_header.split(" ", 1)[1]
+            try:
+                payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+            except jwt.ExpiredSignatureError:
+                return jsonify({"error": "Sesi habis, silakan login ulang"}), 401
+            except jwt.InvalidTokenError:
+                return jsonify({"error": "Token tidak valid"}), 401
+
+            if payload.get("role") not in allowed_roles:
+                return jsonify({"error": "Akses ditolak"}), 403
+            return f(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
 
 # 1. LOGIN (POST /api/login)
 @app.route("/api/login", methods=["POST"])
@@ -62,12 +89,10 @@ def register():
     data = request.get_json() or {}
     email = data.get("email", "").strip()
     sandi = data.get("sandi", "")
-    role = data.get("role", "pelanggan")
+    role = "pelanggan"
 
     if not email or not sandi:
         return jsonify({"error": "Email dan kata sandi wajib diisi"}), 400
-    if role not in ("admin", "staf", "pelanggan"):
-        return jsonify({"error": "Role tidak valid"}), 400
 
     pw_hash = bcrypt.hashpw(sandi.encode(), bcrypt.gensalt()).decode()
 
@@ -98,6 +123,7 @@ def list_produk():
     return jsonify({"data": rows}), 200
 
 @app.route("/api/produk", methods=["POST"])
+@require_role("admin")
 def tambah_produk():
     d = request.get_json() or {}
     conn = get_conn()
@@ -113,6 +139,7 @@ def tambah_produk():
     return jsonify({"id_produk": new_id, "status": "ok"}), 201
 
 @app.route("/api/produk/<int:id_produk>", methods=["DELETE"])
+@require_role("admin")
 def hapus_produk(id_produk):
     conn = get_conn()
     cur = conn.cursor()
@@ -190,6 +217,7 @@ def checkout():
 
 # 5. LAPORAN / AGREGASI BULANAN (GET /api/laporan/bulanan)
 @app.route("/api/laporan/bulanan", methods=["GET"])
+@require_role("admin")
 def laporan_bulanan():
     conn = get_conn()
     cur = conn.cursor(dictionary=True)

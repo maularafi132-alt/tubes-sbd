@@ -181,11 +181,11 @@
   <div class="container">
     <!-- Tab Navigation -->
     <div class="tabs">
-      <button class="tab-btn active" onclick="openTab('tab-login', this)">Login</button>
-      <button class="tab-btn" onclick="openTab('tab-pesanan', this)">Pesanan (1 Juta)</button>
-      <button class="tab-btn" onclick="openTab('tab-checkout', this)">Transaksi Checkout</button>
-      <button class="tab-btn" onclick="openTab('tab-laporan', this)">Laporan Bulanan</button>
-      <button class="tab-btn" onclick="openTab('tab-produk', this)">CRUD Produk</button>
+      <button id="btn-login" class="tab-btn active" onclick="openTab('tab-login', this)">Login</button>
+      <button id="btn-pesanan" class="tab-btn" onclick="openTab('tab-pesanan', this)">Pesanan (1 Juta)</button>
+      <button id="btn-checkout" class="tab-btn" onclick="openTab('tab-checkout', this)">Transaksi Checkout</button>
+      <button id="btn-laporan" class="tab-btn" style="display:none;" onclick="openTab('tab-laporan', this)">Laporan Bulanan</button>
+      <button id="btn-produk" class="tab-btn" onclick="openTab('tab-produk', this)">Produk</button>
     </div>
 
     <!-- 1. LOGIN -->
@@ -207,12 +207,7 @@
             <input id="sandi" type="password" placeholder="Masukkan kata sandi" />
           </div>
           <div class="field" style="width: 100%;">
-            <label for="regRole">Role (hanya untuk Daftar Baru)</label>
-            <select id="regRole" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;font-family:inherit;">
-              <option value="pelanggan">Pelanggan</option>
-              <option value="staf">Staf</option>
-              <option value="admin">Admin</option>
-            </select>
+            <div class="card-sub">Akun baru otomatis menggunakan role Pelanggan.</div>
           </div>
           <div style="display:flex;gap:8px;width:100%;">
             <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="login()">Login</button>
@@ -293,6 +288,7 @@
           </div>
           <button class="btn btn-primary" onclick="loadLaporan()">Muat Laporan</button>
         </div>
+        <div id="laporanAlert" class="alert"></div>
         <div id="laporanChart" class="chart-list"></div>
         <div class="table-wrap">
           <table id="tblLaporan">
@@ -311,26 +307,28 @@
             <div class="card-sub">Kelola tabel master <code>produk</code></div>
           </div>
         </div>
-        <div class="form-row">
-          <div class="field" style="flex: 2;">
-            <label for="prodNama">Nama Produk</label>
-            <input id="prodNama" placeholder="Contoh: Keyboard Mechanical" />
+        <div id="productWriteForm" style="display:none;">
+          <div class="form-row">
+            <div class="field" style="flex: 2;">
+              <label for="prodNama">Nama Produk</label>
+              <input id="prodNama" placeholder="Contoh: Keyboard Mechanical" />
+            </div>
+            <div class="field">
+              <label for="prodKat">ID Kategori</label>
+              <input id="prodKat" type="number" value="1" />
+            </div>
+            <div class="field">
+              <label for="prodHarga">Harga (Rp)</label>
+              <input id="prodHarga" type="number" value="250000" />
+            </div>
+            <div class="field">
+              <label for="prodStok">Stok</label>
+              <input id="prodStok" type="number" value="15" />
+            </div>
+            <button class="btn btn-primary" onclick="tambahProduk()">+ Tambah</button>
           </div>
-          <div class="field">
-            <label for="prodKat">ID Kategori</label>
-            <input id="prodKat" type="number" value="1" />
-          </div>
-          <div class="field">
-            <label for="prodHarga">Harga (Rp)</label>
-            <input id="prodHarga" type="number" value="250000" />
-          </div>
-          <div class="field">
-            <label for="prodStok">Stok</label>
-            <input id="prodStok" type="number" value="15" />
-          </div>
-          <button class="btn btn-primary" onclick="tambahProduk()">+ Tambah</button>
+          <div id="prodAlert" class="alert"></div>
         </div>
-        <div id="prodAlert" class="alert"></div>
       </div>
 
       <div class="card">
@@ -350,6 +348,7 @@
   <script>
     const API = "http://localhost:8080";
     let token = "";
+    let currentRole = "";
     let currentPage = 1;
 
     function openTab(tabId, btn) {
@@ -368,6 +367,16 @@
     const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
     async function login() {
+      token = "";
+      currentRole = "";
+      openTab("tab-login", document.getElementById("btn-login"));
+      document.getElementById("authBadge").textContent = "Belum Login";
+      document.getElementById("btn-laporan").style.display = "none";
+      document.getElementById("productWriteForm").style.display = "none";
+      document.getElementById("laporanChart").innerHTML = "";
+      document.getElementById("tblLaporan").innerHTML = "";
+      document.getElementById("laporanAlert").className = "alert";
+      loadProduk();
       try {
         const res = await fetch(`${API}/api/login`, {
           method: "POST",
@@ -380,7 +389,10 @@
         const data = await res.json();
         if (res.ok) {
           token = data.token;
+          currentRole = data.role;
           document.getElementById("authBadge").textContent = `Login: ${data.role.toUpperCase()}`;
+          document.getElementById("btn-laporan").style.display = currentRole === "admin" ? "inline-flex" : "none";
+          document.getElementById("productWriteForm").style.display = currentRole === "admin" ? "block" : "none";
           showAlert("loginAlert", `Login berhasil! Role: ${data.role}. Token JWT diterima.`, true);
         } else {
           showAlert("loginAlert", data.error || "Email atau sandi salah.", false);
@@ -393,7 +405,6 @@
     async function registerUser() {
       const email = document.getElementById("email").value.trim();
       const sandi = document.getElementById("sandi").value;
-      const role = document.getElementById("regRole").value;
       if (!email || !sandi) {
         showAlert("loginAlert", "Email dan kata sandi wajib diisi.", false);
         return;
@@ -402,11 +413,11 @@
         const res = await fetch(`${API}/api/register`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, sandi, role })
+          body: JSON.stringify({ email, sandi })
         });
         const data = await res.json();
         if (res.ok) {
-          showAlert("loginAlert", `Akun ${data.email} (${data.role}) berhasil didaftarkan! Silakan klik Login.`, true);
+          showAlert("loginAlert", `Akun ${data.email} (pelanggan) berhasil didaftarkan! Silakan klik Login.`, true);
         } else {
           showAlert("loginAlert", data.error || "Gagal mendaftar.", false);
         }
@@ -462,8 +473,15 @@
     }
 
     async function loadLaporan() {
-      const res = await fetch(`${API}/api/laporan/bulanan`);
+      const res = await fetch(`${API}/api/laporan/bulanan`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
       const json = await res.json();
+      if (!res.ok) {
+        showAlert("laporanAlert", json.error || "Akses ditolak.", false);
+        return;
+      }
+      document.getElementById("laporanAlert").className = "alert";
       const rows = json.data || [];
       const chart = document.getElementById("laporanChart");
       const maxOmzet = Math.max(...rows.map(r => Number(r.omzet)), 1);
@@ -500,7 +518,7 @@
         return;
       }
       tbl.innerHTML = `
-        <thead><tr><th>ID</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>ID</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th>${currentRole === "admin" ? "<th>Aksi</th>" : ""}</tr></thead>
         <tbody>
           ${rows.map(r => `
             <tr>
@@ -509,7 +527,7 @@
               <td>${r.id_kategori}</td>
               <td>${fmtRp(r.harga)}</td>
               <td>${r.stok}</td>
-              <td><button class="btn btn-danger" onclick="hapusProduk(${r.id_produk})">Hapus</button></td>
+              ${currentRole === "admin" ? `<td><button class="btn btn-danger" onclick="hapusProduk(${r.id_produk})">Hapus</button></td>` : ""}
             </tr>`).join("")}
         </tbody>`;
     }
@@ -519,7 +537,7 @@
       if (!nama) { showAlert("prodAlert", "Nama produk wajib diisi.", false); return; }
       const res = await fetch(`${API}/api/produk`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify({
           nama_produk: nama,
           id_kategori: document.getElementById("prodKat").value,
@@ -537,7 +555,15 @@
     }
 
     async function hapusProduk(id) {
-      await fetch(`${API}/api/produk/${id}`, { method: "DELETE" });
+      const res = await fetch(`${API}/api/produk/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        showAlert("prodAlert", data.error || "Gagal menghapus produk.", false);
+        return;
+      }
       loadProduk();
     }
   </script>
