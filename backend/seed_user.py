@@ -13,12 +13,9 @@ conn = mysql.connector.connect(
 )
 cur = conn.cursor()
 
-cur.execute("UPDATE users SET role = 'seller' WHERE role = 'pelanggan'")
-cur.execute("UPDATE users SET role = 'staff' WHERE role = 'staf'")
-
 users = [
     ("admin@tokokita.test", "sandi123", "admin"),
-    ("staf@tokokita.test", "sandi123", "staff"),
+    ("staf@tokokita.test", "sandi123", "staf"),
 ]
 
 for email, pw, role in users:
