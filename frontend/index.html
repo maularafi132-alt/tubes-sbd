@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TokoKita — Dashboard Sistem Basis Data</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #ca8a04;
+      --warning-bg: #fef9c3;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --info: #0284c7;
+      --info-bg: #e0f2fe;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Topbar */
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 18px 28px;
+      box-shadow: 0 2px 10px rgba(30, 58, 138, 0.25);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,0.18);
+      display: grid; place-items: center; font-weight: 700; font-size: 18px;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 12px; opacity: 0.85; }
+    .header-status {
+      font-size: 13px; background: rgba(255,255,255,0.16);
+      padding: 6px 14px; border-radius: 999px; backdrop-filter: blur(4px);
+    }
+
+    /* Layout Container */
+    .container { max-width: 1120px; margin: 24px auto; padding: 0 20px 40px; }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+      background: var(--surface); padding: 6px; border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 9px 16px; border-radius: 8px; font-size: 13.5px;
+      font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: #f1f5f9; color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    /* Cards / Sections */
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .card-sub { font-size: 12.5px; color: var(--muted); }
+
+    /* Form Controls */
+    .form-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 150px; }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    input {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13.5px; font-family: inherit;
+      outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 16px; border: none; border-radius: 8px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); padding: 5px 10px; font-size: 12px; }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Alerts */
+    .alert {
+      margin-top: 12px; padding: 10px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500; display: none;
+    }
+    .alert.show { display: block; }
+    .alert.ok { background: var(--success-bg); color: var(--success); }
+    .alert.err { background: var(--danger-bg); color: var(--danger); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; text-transform: capitalize;
+    }
+    .badge-selesai { background: var(--success-bg); color: var(--success); }
+    .badge-dikirim { background: var(--info-bg); color: var(--info); }
+    .badge-diproses { background: var(--warning-bg); color: var(--warning); }
+    .badge-dibatalkan { background: var(--danger-bg); color: var(--danger); }
+
+    /* Pagination */
+    .pagination {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 14px; font-size: 13px; color: var(--muted);
+    }
+    .page-controls { display: flex; gap: 8px; align-items: center; }
+
+    /* Mini Bar Chart */
+    .chart-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .chart-row { display: grid; grid-template-columns: 80px 1fr 130px; align-items: center; gap: 12px; font-size: 12.5px; }
+    .bar-bg { background: #e2e8f0; border-radius: 999px; height: 12px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-radius: 999px; transition: width 0.4s ease; }
+    .chart-val { text-align: right; font-weight: 600; color: var(--text); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">T</div>
+      <div>
+        <h1>TokoKita Dashboard</h1>
+        <p>Sistem Basis Data • MySQL 8.4 (1.000.000 Data Pesanan)</p>
+      </div>
+    </div>
+    <div id="authBadge" class="header-status">Belum Login</div>
+  </header>
+
+  <div class="container">
+    <!-- Tab Navigation -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('tab-login', this)">Login</button>
+      <button class="tab-btn" onclick="openTab('tab-pesanan', this)">Pesanan (1 Juta)</button>
+      <button class="tab-btn" onclick="openTab('tab-checkout', this)">Transaksi Checkout</button>
+      <button class="tab-btn" onclick="openTab('tab-laporan', this)">Laporan Bulanan</button>
+      <button class="tab-btn" onclick="openTab('tab-produk', this)">CRUD Produk</button>
+    </div>
+
+    <!-- 1. LOGIN -->
+    <div id="tab-login" class="panel active">
+      <div class="card" style="max-width: 460px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Masuk atau Daftar Akun</div>
+            <div class="card-sub">Bebas pakai akun baru atau akun uji bawaan (bcrypt + JWT)</div>
+          </div>
+        </div>
+        <div class="form-row" style="flex-direction: column;">
+          <div class="field" style="width: 100%;">
+            <label for="email">Email Akun</label>
+            <input id="email" type="email" placeholder="contoh: rafi@tokokita.test" />
+          </div>
+          <div class="field" style="width: 100%;">
+            <label for="sandi">Kata Sandi</label>
+            <input id="sandi" type="password" placeholder="Masukkan kata sandi" />
+          </div>
+          <div class="field" style="width: 100%;">
+            <label for="regRole">Role (hanya untuk Daftar Baru)</label>
+            <select id="regRole" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;font-family:inherit;">
+              <option value="pelanggan">Pelanggan</option>
+              <option value="staf">Staf</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;width:100%;">
+            <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="login()">Login</button>
+            <button class="btn btn-secondary" style="flex:1;justify-content:center;" onclick="registerUser()">Daftar Baru</button>
+          </div>
+        </div>
+        <div id="loginAlert" class="alert"></div>
+      </div>
+    </div>
+
+  
+    <!-- 2. PENCARIAN & PAGINASI PESANAN -->
+    <div id="tab-pesanan" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Data Pesanan (Paginasi 20 Baris/Halaman)</div>
+            <div class="card-sub">Menarik langsung dari tabel <code>pesanan</code> berisi 1.000.000 baris</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field" style="max-width: 240px;">
+            <label for="cariPelanggan">Filter ID Pelanggan (Opsional)</label>
+            <input id="cariPelanggan" type="number" placeholder="Contoh: 12" />
+          </div>
+          <button class="btn btn-primary" onclick="cariPesanan(1)">Cari / Muat Data</button>
+        </div>
+        <div class="table-wrap">
+          <table id="tblPesanan">
+            <tbody><tr><td style="text-align:center;color:var(--muted);">Klik "Cari / Muat Data" untuk menampilkan pesanan.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="pageInfo">Halaman 1</span>
+          <div class="page-controls">
+            <button class="btn btn-secondary" onclick="cariPesanan(currentPage - 1)">← Sebelumnya</button>
+            <button class="btn btn-secondary" onclick="cariPesanan(currentPage + 1)">Berikutnya →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. TRANSAKSI CHECKOUT -->
+    <div id="tab-checkout" class="panel">
+      <div class="card" style="max-width: 640px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Simulasi Transaksi Checkout</div>
+            <div class="card-sub">Mengurangi stok produk & menambah pesanan + detail dalam satu transaksi (COMMIT/ROLLBACK)</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="chkPelanggan">ID Pelanggan</label>
+            <input id="chkPelanggan" type="number" value="1" />
+          </div>
+          <div class="field">
+            <label for="chkProduk">ID Produk</label>
+            <input id="chkProduk" type="number" value="1" />
+          </div>
+          <div class="field">
+            <label for="chkJumlah">Jumlah Beli</label>
+            <input id="chkJumlah" type="number" value="1" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="checkout()">Proses Checkout</button>
+        <div id="chkAlert" class="alert"></div>
+      </div>
+    </div>
+
+    <!-- 4. LAPORAN BULANAN -->
+    <div id="tab-laporan" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Laporan Penjualan Bulanan</div>
+            <div class="card-sub">Agregasi total transaksi & omzet dari 1 juta data pesanan</div>
+          </div>
+          <button class="btn btn-primary" onclick="loadLaporan()">Muat Laporan</button>
+        </div>
+        <div id="laporanChart" class="chart-list"></div>
+        <div class="table-wrap">
+          <table id="tblLaporan">
+            <tbody><tr><td style="text-align:center;color:var(--muted);">Klik "Muat Laporan" untuk melihat ringkasan bulanan.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. CRUD PRODUK -->
+    <div id="tab-produk" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Tambah Produk Baru</div>
+            <div class="card-sub">Kelola tabel master <code>produk</code></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field" style="flex: 2;">
+            <label for="prodNama">Nama Produk</label>
+            <input id="prodNama" placeholder="Contoh: Keyboard Mechanical" />
+          </div>
+          <div class="field">
+            <label for="prodKat">ID Kategori</label>
+            <input id="prodKat" type="number" value="1" />
+          </div>
+          <div class="field">
+            <label for="prodHarga">Harga (Rp)</label>
+            <input id="prodHarga" type="number" value="250000" />
+          </div>
+          <div class="field">
+            <label for="prodStok">Stok</label>
+            <input id="prodStok" type="number" value="15" />
+          </div>
+          <button class="btn btn-primary" onclick="tambahProduk()">+ Tambah</button>
+        </div>
+        <div id="prodAlert" class="alert"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Daftar Produk (50 Teratas)</div>
+          <button class="btn btn-secondary" onclick="loadProduk()">Refresh Data</button>
+        </div>
+        <div class="table-wrap">
+          <table id="tblProduk">
+            <tbody><tr><td style="text-align:center;color:var(--muted);">Klik "Refresh Data" untuk memuat produk.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://localhost:8080";
+    let token = "";
+    let currentPage = 1;
+
+    function openTab(tabId, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function showAlert(id, msg, isOk) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = `alert show ${isOk ? "ok" : "err"}`;
+    }
+
+    const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
+    async function login() {
+      try {
+        const res = await fetch(`${API}/api/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: document.getElementById("email").value,
+            sandi: document.getElementById("sandi").value
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          token = data.token;
+          document.getElementById("authBadge").textContent = `Login: ${data.role.toUpperCase()}`;
+          showAlert("loginAlert", `Login berhasil! Role: ${data.role}. Token JWT diterima.`, true);
+        } else {
+          showAlert("loginAlert", data.error || "Email atau sandi salah.", false);
+        }
+      } catch {
+        showAlert("loginAlert", "Gagal terhubung ke backend http://localhost:8080.", false);
+      }
+    }
+
+    async function registerUser() {
+      const email = document.getElementById("email").value.trim();
+      const sandi = document.getElementById("sandi").value;
+      const role = document.getElementById("regRole").value;
+      if (!email || !sandi) {
+        showAlert("loginAlert", "Email dan kata sandi wajib diisi.", false);
+        return;
+      }
+      try {
+        const res = await fetch(`${API}/api/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, sandi, role })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showAlert("loginAlert", `Akun ${data.email} (${data.role}) berhasil didaftarkan! Silakan klik Login.`, true);
+        } else {
+          showAlert("loginAlert", data.error || "Gagal mendaftar.", false);
+        }
+      } catch {
+        showAlert("loginAlert", "Gagal terhubung ke backend http://localhost:8080.", false);
+      }
+    }
+    async function cariPesanan(page) {
+      if (page < 1) return;
+      currentPage = page;
+      const pel = document.getElementById("cariPelanggan").value;
+      const url = pel
+        ? `${API}/api/pesanan?pelanggan=${pel}&page=${page}`
+        : `${API}/api/pesanan?page=${page}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      document.getElementById("pageInfo").textContent = `Halaman ${page}`;
+      const tbl = document.getElementById("tblPesanan");
+      if (!json.data || !json.data.length) {
+        tbl.innerHTML = `<tbody><tr><td style="text-align:center;color:var(--muted);">Tidak ada data pesanan.</td></tr></tbody>`;
+        return;
+      }
+      tbl.innerHTML = `
+        <thead><tr><th>ID Pesanan</th><th>ID Pelanggan</th><th>Tanggal</th><th>Total Harga</th><th>Status</th></tr></thead>
+        <tbody>
+          ${json.data.map(r => `
+            <tr>
+              <td>#${r.id_pesanan}</td>
+              <td>${r.id_pelanggan}</td>
+              <td>${r.tanggal_pesanan}</td>
+              <td>${fmtRp(r.total_harga)}</td>
+              <td><span class="badge badge-${r.status}">${r.status}</span></td>
+            </tr>`).join("")}
+        </tbody>`;
+    }
+
+    async function checkout() {
+      const res = await fetch(`${API}/api/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id_pelanggan: document.getElementById("chkPelanggan").value,
+          id_produk: document.getElementById("chkProduk").value,
+          jumlah: document.getElementById("chkJumlah").value
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert("chkAlert", `Transaksi berhasil! ID Pesanan: #${data.id_pesanan} • Total: ${fmtRp(data.total)}`, true);
+      } else {
+        showAlert("chkAlert", data.error || "Checkout gagal.", false);
+      }
+    }
+
+    async function loadLaporan() {
+      const res = await fetch(`${API}/api/laporan/bulanan`);
+      const json = await res.json();
+      const rows = json.data || [];
+      const chart = document.getElementById("laporanChart");
+      const maxOmzet = Math.max(...rows.map(r => Number(r.omzet)), 1);
+
+      chart.innerHTML = rows.map(r => {
+        const pct = Math.round((Number(r.omzet) / maxOmzet) * 100);
+        return `
+          <div class="chart-row">
+            <strong>${r.bulan}</strong>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span class="chart-val">${fmtRp(r.omzet)}</span>
+          </div>`;
+      }).join("");
+
+      document.getElementById("tblLaporan").innerHTML = `
+        <thead><tr><th>Bulan</th><th>Jumlah Pesanan</th><th>Total Omzet</th></tr></thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td><strong>${r.bulan}</strong></td>
+              <td>${Number(r.jumlah_pesanan).toLocaleString("id-ID")}</td>
+              <td>${fmtRp(r.omzet)}</td>
+            </tr>`).join("")}
+        </tbody>`;
+    }
+
+    async function loadProduk() {
+      const res = await fetch(`${API}/api/produk`);
+      const json = await res.json();
+      const rows = json.data || [];
+      const tbl = document.getElementById("tblProduk");
+      if (!rows.length) {
+        tbl.innerHTML = `<tbody><tr><td style="text-align:center;color:var(--muted);">Belum ada produk.</td></tr></tbody>`;
+        return;
+      }
+      tbl.innerHTML = `
+        <thead><tr><th>ID</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>#${r.id_produk}</td>
+              <td>${r.nama_produk}</td>
+              <td>${r.id_kategori}</td>
+              <td>${fmtRp(r.harga)}</td>
+              <td>${r.stok}</td>
+              <td><button class="btn btn-danger" onclick="hapusProduk(${r.id_produk})">Hapus</button></td>
+            </tr>`).join("")}
+        </tbody>`;
+    }
+
+    async function tambahProduk() {
+      const nama = document.getElementById("prodNama").value.trim();
+      if (!nama) { showAlert("prodAlert", "Nama produk wajib diisi.", false); return; }
+      const res = await fetch(`${API}/api/produk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nama_produk: nama,
+          id_kategori: document.getElementById("prodKat").value,
+          harga: document.getElementById("prodHarga").value,
+          stok: document.getElementById("prodStok").value
+        })
+      });
+      if (res.ok) {
+        document.getElementById("prodNama").value = "";
+        showAlert("prodAlert", "Produk berhasil ditambahkan!", true);
+        loadProduk();
+      } else {
+        showAlert("prodAlert", "Gagal menambahkan produk.", false);
+      }
+    }
+
+    async function hapusProduk(id) {
+      await fetch(`${API}/api/produk/${id}`, { method: "DELETE" });
+      loadProduk();
+    }
+  </script>
+</body>
+</html>
